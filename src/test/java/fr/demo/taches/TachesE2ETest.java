@@ -28,8 +28,8 @@ public class TachesE2ETest {
     @BeforeAll
     static void lancerLeNavigateur() {
         playwright = Playwright.create();
-        browser = playwright.chromium().launch(
-                new BrowserType.LaunchOptions().setHeadless(false).setSlowMo(800)); // sans fenêtre (headless)
+        browser = playwright.chromium().launch();
+        // new BrowserType.LaunchOptions().setHeadless(false).setSlowMo(800)); // sans fenêtre (headless)
     }
 
     @AfterAll
