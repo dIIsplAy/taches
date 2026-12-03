@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mes tâches</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+        }
+
+        li {
+            margin: 8px 0;
+        }
+
+        #erreur {
+            color: #b00020;
+        }
+    </style>
+</head>
+<body>
+<h1>Mes tâches</h1>
+<p>Environnement : <strong id="env">?</strong></p>
+<form id="formulaire">
+    <label for="titre">Nouvelle tâche</label>
+    <input id="titre" type="text">
+    <button type="submit">Ajouter</button>
+</form>
+<p id="erreur" role="alert"></p>
+<ul id="liste"></ul>
+<script>
+    const liste = document.getElementById('liste');
+    const erreur = document.getElementById('erreur');
+    const champ = document.getElementById('titre');
+
+    async function charger() {
+        const reponse = await fetch('/api/taches');
+        const taches = await reponse.json();
+        liste.replaceChildren();
+        for (const tache of taches) {
+            const ligne = document.createElement('li');
+            ligne.textContent = tache.titre + ' ';
+            const bouton = document.createElement('button');
+            bouton.textContent = 'Supprimer';
+            bouton.setAttribute('aria-label', 'Supprimer ' + tache.titre);
+            bouton.onclick = async () => {
+                await fetch('/api/taches/' + tache.id, {method: 'DELETE'});
+                charger();
+            };
+            const caseFaite = document.createElement('input');
+            caseFaite.type = 'checkbox';
+            caseFaite.checked = tache.checked;
+            caseFaite.setAttribute('aria-label', 'Terminer ' + tache.titre);
+            caseFaite.onchange = async () => {
+                await fetch('/api/taches/' + tache.id, {
+                    method: 'PATCH',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({checked: caseFaite.checked})
+                });
+                charger();
+            };
+            ligne.prepend(caseFaite);
+            ligne.appendChild(bouton);
+            liste.appendChild(ligne);
+
+        }
+
+    }
+
+    document.getElementById('formulaire').onsubmit = async (evenement) => {
+        evenement.preventDefault();
+        erreur.textContent = '';
+        const reponse = await fetch('/api/taches', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({titre: champ.value})
+        });
+        if (reponse.ok) {
+            champ.value = '';
+            charger();
+        } else {
+            const corps = await reponse.json();
+            erreur.textContent = corps.message;
+        }
+    };
+
+    async function afficherEnvironnement() {
+        const reponse = await fetch('/api/info');
+        if (reponse.ok) {
+            const info = await reponse.json();
+            document.getElementById('env').textContent = info.environnement;
+        }
+    }
+
+    charger();
+    afficherEnvironnement();
+</script>
+</body>
+</html>
